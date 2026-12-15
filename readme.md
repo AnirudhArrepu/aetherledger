@@ -57,7 +57,7 @@ tests
 | v1 8c8d485     | 640.62| 419.56| 10|
 | v2 fc14dbe| 636.60 | 36.30 | 10|
 | v3 5ca3677| 733.92| 283.40 | 100|
-| v4 | 701.24 | 1327.12 | 10000 |
+| v4 302ccb2| 701.24 | 1327.12 | 10000 |
 
 - transactions sharing accounts have been batched: the writer locks accounts in ID order and checks each request against the running balance before writing accepted ledger entries and outbox events atomically
 - major milestone: p99 drops from 10s to 1.3s for 10000 concurrent users after transactional batching 
