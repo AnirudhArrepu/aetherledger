@@ -32,7 +32,7 @@ async def process_transaction(entries: List[TransactionEntry], base_currency: st
         try:
             async with Session() as s:
                 async with s.begin():
-                    await s.execute(text("SET LOCAL TRANSACTION ISOLATION LEVEL SERIALIZABLE"))
+                    # await s.execute(text("SET LOCAL TRANSACTION ISOLATION LEVEL SERIALIZABLE"))
 
                     # # enforce overdraft limits per-account BEFORE inserting entries
                     # # lock account rows to avoid lost-update races; rely on SERIALIZABLE + retries for safety

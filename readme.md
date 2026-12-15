@@ -20,7 +20,8 @@ It provides:
 or locally
 - pip install -r requirements.txt
 - set DATABASE_URL and REDIS_URL in app/core/config.py or env
-- The rate-limit and idempotency middlewares each use a blocking Redis pool capped at 100 connections (200 total per API process by default). Set `REDIS_MAX_CONNECTIONS` to tune this for your Redis `maxclients` and number of API processes.
+- Postgres uses a per-process SQLAlchemy pool: `DB_POOL_SIZE=20`, `DB_MAX_OVERFLOW=10` (up to 30 connections per process). Keep the combined maximum across API and worker processes below Postgres `max_connections`.
+- The rate-limit and idempotency middlewares each use a blocking Redis pool capped at `REDIS_MAX_CONNECTIONS` (currently 1,000 per pool, 2,000 total per API process). Keep the combined maximum below Redis `maxclients`.
 - make sure DB tables exist (accounts, ledger_entries, outbox_events, balance_snapshots)
 - run: `uvicorn app.main:app --reload`
 - worker:` python -m app.outbox.worker`
@@ -47,8 +48,9 @@ tests
 
 ### load tests
 
-| version | rps | p99 (ms) |
-|---------|-----|-----|
-| v1 8c8d485     | 640.62| 419.56|
-| v2 | | |
+| version | rps | p99 (ms) | concurrent 
+|---------|-----|-----|-----|
+| v1 8c8d485     | 640.62| 419.56| 10|
+| v2 fc14dbe| 636.60 | 36.30 | 10|
+| v3 | 733.92| 283.40 | 100|
 

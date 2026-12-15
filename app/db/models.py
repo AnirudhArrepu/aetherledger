@@ -12,6 +12,7 @@ from sqlalchemy import (
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
 from sqlalchemy.orm import sessionmaker
+from app.core.config import settings
 import datetime
 import os
 
@@ -56,7 +57,13 @@ _async_session = None
 def get_engine(url=None):
     global _engine
     if _engine is None:
-        _engine = create_async_engine(url)
+        _engine = create_async_engine(
+            url,
+            isolation_level="SERIALIZABLE",
+            pool_size=settings.DB_POOL_SIZE,
+            max_overflow=settings.DB_MAX_OVERFLOW,
+            pool_timeout=settings.DB_POOL_TIMEOUT,
+        )
     return _engine
 
 
