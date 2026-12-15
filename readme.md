@@ -20,6 +20,7 @@ It provides:
 or locally
 - pip install -r requirements.txt
 - set DATABASE_URL and REDIS_URL in app/core/config.py or env
+- The rate-limit and idempotency middlewares each use a blocking Redis pool capped at 100 connections (200 total per API process by default). Set `REDIS_MAX_CONNECTIONS` to tune this for your Redis `maxclients` and number of API processes.
 - make sure DB tables exist (accounts, ledger_entries, outbox_events, balance_snapshots)
 - run: `uvicorn app.main:app --reload`
 - worker:` python -m app.outbox.worker`
@@ -42,3 +43,12 @@ notes
 
 tests
 - pytest
+
+
+### load tests
+
+| version | rps | p99 (ms) |
+|---------|-----|-----|
+| v1 8c8d485     | 640.62| 419.56|
+| v2 | | |
+

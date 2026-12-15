@@ -1,35 +1,55 @@
-﻿version: "3.8"
-
-services:
-  api:
-    image: python:3.12-slim
-    container_name: aetherledger_api
-    working_dir: /app
+﻿services:
+  migrate:
+    build:
+      context: .
+      dockerfile_inline: |
+        FROM python:3.12-slim
+        WORKDIR /app
+        COPY requirements.txt .
+        RUN pip install --no-cache-dir -r requirements.txt
+        COPY . .
+    image: aetherledger-app:latest
+    container_name: aetherledger_migrate
     volumes:
       - ./:/app
-    command: sh -c "pip install --no-cache-dir -r requirements.txt && alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    command: alembic upgrade head
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://postgres:postgres@postgres:5432/aetherledger
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    image: aetherledger-app:latest
+    container_name: aetherledger_api
+    volumes:
+      - ./:/app
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
     ports:
       - "8000:8000"
     environment:
       - DATABASE_URL=postgresql+asyncpg://postgres:postgres@postgres:5432/aetherledger
       - REDIS_URL=redis://redis:6379/0
     depends_on:
-      - postgres
-      - redis
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
 
   outbox-worker:
-    image: python:3.12-slim
+    image: aetherledger-app:latest
     container_name: aetherledger_outbox
-    working_dir: /app
     volumes:
       - ./:/app
-    command: sh -c "pip install --no-cache-dir -r requirements.txt && alembic upgrade head && python -m app.outbox.worker"
+    command: python -m app.outbox.worker
     environment:
       - DATABASE_URL=postgresql+asyncpg://postgres:postgres@postgres:5432/aetherledger
       - REDIS_URL=redis://redis:6379/0
     depends_on:
-      - postgres
-      - redis
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
 
   postgres:
     image: postgres:16
@@ -40,6 +60,8 @@ services:
       POSTGRES_DB: aetherledger
     ports:
       - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s
@@ -56,3 +78,6 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+
+volumes:
+  postgres_data:

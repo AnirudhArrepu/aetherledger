@@ -1,10 +1,10 @@
 from starlette.middleware.base import BaseHTTPMiddleware
 from fastapi import Request, Response
-import redis.asyncio as aioredis
 from pathlib import Path
 import time
 import json
 from app.core.config import settings
+from app.core.redis import create_redis_client
 
 
 class RateLimitMiddleware(BaseHTTPMiddleware):
@@ -20,7 +20,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
 
     async def dispatch(self, request: Request, call_next):
         if self.redis is None:
-            self.redis = await aioredis.from_url(self.redis_url)
+            self.redis = create_redis_client(self.redis_url)
             try:
                 self._sha = await self.redis.script_load(self.lua)
             except Exception:

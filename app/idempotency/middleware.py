@@ -1,9 +1,9 @@
 from fastapi import Request, Response
 from starlette.middleware.base import BaseHTTPMiddleware
-import redis.asyncio as aioredis
 import json
 from app.core.config import settings
 from pathlib import Path
+from app.core.redis import create_redis_client
 
 
 class IdempotencyMiddleware(BaseHTTPMiddleware):
@@ -27,7 +27,7 @@ class IdempotencyMiddleware(BaseHTTPMiddleware):
             return Response(json.dumps({"error": "missing_idempotency_key"}), status_code=400, media_type="application/json")
 
         if self.redis is None:
-            self.redis = await aioredis.from_url(self.redis_url)
+            self.redis = create_redis_client(self.redis_url)
             try:
                 self._script_sha = await self.redis.script_load(self.lua_script)
             except Exception:

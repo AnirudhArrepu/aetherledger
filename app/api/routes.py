@@ -5,7 +5,11 @@ from app.ledger.engine import process_transaction, TransactionEntry
 from app.fx.routing import route_fx
 from app.core.config import settings
 
+import time
+import logging
+
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 class TransactionRequest(BaseModel):
     entries: List[TransactionEntry]
@@ -15,7 +19,10 @@ class TransactionRequest(BaseModel):
 @router.post("/transactions")
 async def create_transaction(req: TransactionRequest):
     try:
+        start = time.perf_counter()
         txid = await process_transaction(req.entries, req.base_currency)
+        end = time.perf_counter()
+        logger.info(f"elapsed {end-start:.4f}")
         return {"tx_id": txid}
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))

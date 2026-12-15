@@ -17,6 +17,10 @@ import statistics
 import uuid
 import json
 
+import logging
+
+logging.basicConfig(level=10, format="%(asctime)s - %(levelname)s - %(message)s")
+
 # By default use many accounts to avoid lock contention. NUM_ACCOUNTS defines size of the pool.
 NUM_ACCOUNTS = 500
 
@@ -54,11 +58,23 @@ async def worker(name, session, endpoint, queue, results, mode):
         payload = await make_payload_for_index(idx)
         start = time.perf_counter()
         try:
-            async with session.post(endpoint, data=json.dumps(payload), headers=headers, timeout=30) as resp:
+            async with session.post(endpoint, data=json.dumps(payload), headers=headers, timeout=300) as resp:
+                logging.info("sent request")
                 text = await resp.text()
                 elapsed = (time.perf_counter() - start) * 1000.0
                 results.append((resp.status, elapsed, text))
+        except aiohttp.ClientResponseError as e:
+            print(f"HTTP error {e.status}: {e.message}")
+        except aiohttp.ClientConnectorError as e:
+            print(f"Connection/SSL error: {e}")
+        except asyncio.TimeoutError:
+            print("Request timed out")
+        except aiohttp.ClientError as e:
+            print(f"Exception type: {type(e).__name__}")
+            print(f"Error details: {repr(e)}")
+
         except Exception as e:
+            logging.debug(f"exception {e}")
             elapsed = (time.perf_counter() - start) * 1000.0
             results.append(("err", elapsed, str(e)))
 
