@@ -25,6 +25,7 @@ class Account(Base):
     name = Column(String, nullable=False)
     currency = Column(String(8), nullable=False)
     overdraft_limit = Column(Numeric, default=0)
+    balance = Column(Numeric, nullable=False, default=0, server_default="0")
 
 
 class LedgerEntry(Base):

@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException, Request, Depends
 from pydantic import BaseModel
 from typing import List
-from app.ledger.engine import process_transaction, TransactionEntry
+from app.ledger.engine import TransactionEntry
 from app.fx.routing import route_fx
 from app.core.config import settings
 
@@ -17,10 +17,12 @@ class TransactionRequest(BaseModel):
 
 
 @router.post("/transactions")
-async def create_transaction(req: TransactionRequest):
+async def create_transaction(req: TransactionRequest, request: Request):
     try:
         start = time.perf_counter()
-        txid = await process_transaction(req.entries, req.base_currency)
+        txid = await request.app.state.transaction_batcher.submit(
+            req.entries, req.base_currency
+        )
         end = time.perf_counter()
         logger.info(f"elapsed {end-start:.4f}")
         return {"tx_id": txid}
